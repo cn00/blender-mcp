@@ -18,7 +18,7 @@ transport and schedules tool execution on Blender's main thread.
 
 The data flow is:
 ```
-MCP Client  ⇐ Streamable HTTP ⇒  Blender Add-on HTTP MCP Server
+MCP Client  ⇐⇒  Blender Add-on Streamable HTTP MCP Server
 ```
 
 
