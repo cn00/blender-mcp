@@ -13,7 +13,7 @@ __all__ = (
     "run",
 )
 
-from . import mcp_to_blender_server
+from . import mcp_http_server
 
 
 def run() -> float | None:
@@ -26,7 +26,7 @@ def run() -> float | None:
     # While errors *should* never happen: without exception handling here,
     # any error would remove the timer - effectively breaking the add-on.
     try:
-        did_work = mcp_to_blender_server.poll()
+        did_work = mcp_http_server.poll()
     except Exception:  # pylint: disable=broad-exception-caught
         import traceback
         import sys
@@ -39,10 +39,10 @@ def run() -> float | None:
         # This is undefined, set to true so we reset the timer.
         did_work = True
 
-    if not mcp_to_blender_server.is_running():
+    if not mcp_http_server.is_running():
         return None
 
     if did_work:
-        mcp_to_blender_server.timer_idle_reset()
+        mcp_http_server.timer_idle_reset()
 
-    return mcp_to_blender_server.timer_idle_interval()
+    return mcp_http_server.timer_idle_interval()

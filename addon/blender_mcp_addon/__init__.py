@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """
-Blender add-on that provides an MCP socket bridge-server.
+Blender add-on that provides a direct HTTP MCP server.
 """
 
 __all__ = (
@@ -19,7 +19,7 @@ from bpy.props import (
     StringProperty,
 )  # pylint: disable=import-error
 
-from . import mcp_to_blender_server
+from . import mcp_http_server
 
 _PORT_MIN = 1024
 _PORT_MAX = 65535
@@ -91,18 +91,18 @@ class _BlenderMCPPreferences(bpy.types.AddonPreferences):  # type: ignore[misc]
 
     host: StringProperty(  # type: ignore[valid-type]
         name="Host",
-        default=mcp_to_blender_server.DEFAULT_HOST,
+        default=mcp_http_server.DEFAULT_HOST,
     )
     port: IntProperty(  # type: ignore[valid-type]
         name="Port",
-        default=mcp_to_blender_server.DEFAULT_PORT,
+        default=mcp_http_server.DEFAULT_PORT,
         min=_PORT_MIN,
         max=_PORT_MAX,
     )
     use_autostart: BoolProperty(  # type: ignore[valid-type]
         name="Auto Start",
         description=(
-            "Automatically start the MCP bridge server when Blender starts.\n"
+            "Automatically start the MCP HTTP server when Blender starts.\n"
             "Without this, you must manually start from the preferences UI.\n"
             "(ignored in background mode)"
         ),
@@ -123,7 +123,7 @@ class _BlenderMCPPreferences(bpy.types.AddonPreferences):  # type: ignore[misc]
     )
 
     def _update_use_log(self, _context: bpy.types.Context) -> None:
-        mcp_to_blender_server.use_log = self.use_log
+        mcp_http_server.use_log = self.use_log
 
     use_log: BoolProperty(  # type: ignore[valid-type]
         name="Log",
@@ -135,7 +135,7 @@ class _BlenderMCPPreferences(bpy.types.AddonPreferences):  # type: ignore[misc]
     def _update_timer_interval_active(self, _context: bpy.types.Context) -> None:
         # Cached on the server module because the timer callback may fire
         # many times a second, avoid slower preferences lookups.
-        mcp_to_blender_server.timer_internal_vars_calc(active=self.timer_interval_active)
+        mcp_http_server.timer_internal_vars_calc(active=self.timer_interval_active)
 
     timer_interval_active: FloatProperty(  # type: ignore[valid-type]
         name="Timer Interval",
@@ -152,7 +152,7 @@ class _BlenderMCPPreferences(bpy.types.AddonPreferences):  # type: ignore[misc]
     def _update_timer_interval_idle(self, _context: bpy.types.Context) -> None:
         # Cached on the server module because the timer callback may fire
         # many times a second, avoid slower preferences lookups.
-        mcp_to_blender_server.timer_internal_vars_calc(idle=self.timer_interval_idle)
+        mcp_http_server.timer_internal_vars_calc(idle=self.timer_interval_idle)
 
     timer_interval_idle: FloatProperty(  # type: ignore[valid-type]
         name="Timer Interval Idle",
@@ -169,7 +169,7 @@ class _BlenderMCPPreferences(bpy.types.AddonPreferences):  # type: ignore[misc]
     def _update_timer_interval_idle_delay(self, _context: bpy.types.Context) -> None:
         # Cached on the server module because the timer callback may fire
         # many times a second, avoid slower preferences lookups.
-        mcp_to_blender_server.timer_internal_vars_calc(idle_delay=self.timer_interval_idle_delay)
+        mcp_http_server.timer_internal_vars_calc(idle_delay=self.timer_interval_idle_delay)
 
     timer_interval_idle_delay: FloatProperty(  # type: ignore[valid-type]
         name="Idle Delay",
@@ -195,7 +195,7 @@ class _BlenderMCPPreferences(bpy.types.AddonPreferences):  # type: ignore[misc]
         layout.prop(self, "timer_interval_idle_delay")
         layout.prop(self, "use_log")
 
-        if mcp_to_blender_server.is_running():
+        if mcp_http_server.is_running():
             layout.operator("blmcp.server_stop", icon="CANCEL")
             layout.label(text="Server is running", icon="CHECKMARK")
         else:
@@ -208,8 +208,8 @@ class _BlenderMCPPreferences(bpy.types.AddonPreferences):  # type: ignore[misc]
 
 class _BLMCP_OT_server_start(bpy.types.Operator):  # type: ignore[misc]
     bl_idname = "blmcp.server_start"
-    bl_label = "Start MCP Bridge Server"
-    bl_description = "Start the MCP socket bridge server that the MCP server can connect to"
+    bl_label = "Start MCP HTTP Server"
+    bl_description = "Start the HTTP MCP server that clients can connect to directly"
 
     def execute(self, context: bpy.types.Context) -> set[str]:
         from . import execute_interactive
@@ -225,21 +225,21 @@ class _BLMCP_OT_server_start(bpy.types.Operator):  # type: ignore[misc]
         # Clear any stale auto-start error so it does not persist in the UI.
         _State.startup_info_clear()
         prefs = context.preferences.addons[__package__].preferences
-        mcp_to_blender_server.timer_internal_vars_calc(
+        mcp_http_server.timer_internal_vars_calc(
             active=prefs.timer_interval_active,
             idle=prefs.timer_interval_idle,
             idle_delay=prefs.timer_interval_idle_delay,
         )
-        mcp_to_blender_server.use_log = prefs.use_log
+        mcp_http_server.use_log = prefs.use_log
         try:
-            mcp_to_blender_server.start(prefs.host, prefs.port)
+            mcp_http_server.start(prefs.host, prefs.port)
         except Exception as ex:  # pylint: disable=broad-exception-caught
             _State.startup_info_set_from_exception(ex)
             self.report({"ERROR"}, str(ex))
             return {"CANCELLED"}
         bpy.app.timers.register(
             execute_interactive.run,
-            first_interval=mcp_to_blender_server.TIMER_INTERVAL_ACTIVE,
+            first_interval=mcp_http_server.TIMER_INTERVAL_ACTIVE,
             persistent=True)
         self.report({"INFO"}, "MCP server started on {:s}:{:d}".format(prefs.host, prefs.port))
         return {"FINISHED"}
@@ -256,7 +256,7 @@ class _BLMCP_OT_server_stop(bpy.types.Operator):  # type: ignore[misc]
 
         # Clear any stale auto-start error so it does not persist in the UI.
         _State.startup_info_clear()
-        mcp_to_blender_server.stop()
+        mcp_http_server.stop()
         if bpy.app.timers.is_registered(execute_interactive.run):
             bpy.app.timers.unregister(execute_interactive.run)
         self.report({"INFO"}, "MCP bridge server stopped")
@@ -273,30 +273,30 @@ def _autostart_timer() -> None:
     if not _State.startup_online_ok_or_error():
         return
     prefs = bpy.context.preferences.addons[__package__].preferences
-    mcp_to_blender_server.timer_internal_vars_calc(
+    mcp_http_server.timer_internal_vars_calc(
         active=prefs.timer_interval_active,
         idle=prefs.timer_interval_idle,
         idle_delay=prefs.timer_interval_idle_delay,
     )
-    mcp_to_blender_server.use_log = prefs.use_log
+    mcp_http_server.use_log = prefs.use_log
 
     # This isn't expected:
     # - Maybe the operator is explicitly called as part of an automated action.
     # - The user might have set a very long delay for initial startup and
     #   manually enabled before the timer fires.
     # Whatever the case, running multiple servers would cause confusing errors, so don't do it.
-    if mcp_to_blender_server.is_running():
+    if mcp_http_server.is_running():
         return
 
     try:
-        mcp_to_blender_server.start(prefs.host, prefs.port)
+        mcp_http_server.start(prefs.host, prefs.port)
     except Exception as ex:  # pylint: disable=broad-exception-caught
         _State.startup_info_set_from_exception(ex)
         return
 
     bpy.app.timers.register(
         execute_interactive.run,
-        first_interval=mcp_to_blender_server.TIMER_INTERVAL_ACTIVE,
+        first_interval=mcp_http_server.TIMER_INTERVAL_ACTIVE,
         persistent=True)
 
 
@@ -346,7 +346,7 @@ def unregister() -> None:
     if bpy.app.timers.is_registered(_autostart_timer):
         bpy.app.timers.unregister(_autostart_timer)
 
-    mcp_to_blender_server.stop()
+    mcp_http_server.stop()
     if bpy.app.timers.is_registered(execute_interactive.run):
         bpy.app.timers.unregister(execute_interactive.run)
     for cls in reversed(_classes):

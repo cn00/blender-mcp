@@ -13,13 +13,7 @@ __all__ = (
     "main",
 )
 
-import argparse
-import importlib
 import os
-import pkgutil
-
-import yaml
-from mcp.server.fastmcp import FastMCP  # pylint: disable=import-error,no-name-in-module
 
 # NOTE(@ideasman42): this was written to support LLAMA-C++'s Web UI,
 # which is one of the nicer ways to run this locally.
@@ -31,6 +25,13 @@ _TRANSPORTS = ("stdio", *(("http",) if _USE_HTTP_SUPPORT else ()))
 
 
 def main() -> int:
+    import argparse
+    import importlib
+    import pkgutil
+
+    import yaml
+    from mcp.server.fastmcp import FastMCP  # pylint: disable=import-error,no-name-in-module
+
     parser = argparse.ArgumentParser(description="MCP server for Blender.")
     parser.add_argument(
         "--transport", "-t",

@@ -12,15 +12,13 @@ Read the documentation at [blender.org/lab/mcp-server](https://www.blender.org/l
 ----
 
 The project is deliberately small, maintainable, and does no more than
-necessary. It has two components that communicate over a TCP socket:
-
-- A **Blender add-on** that runs inside Blender and executes requests.
-- An **MCP server** that runs as a separate process, launched by the
-  MCP client (e.g. [Llama.cpp](https://projects.blender.org/lab/blender_mcp/wiki/Llama.cpp)).
+necessary. The shared `blmcp` package owns tool discovery, tool-code, prompts,
+and documentation. The Blender add-on wraps that package with a local HTTP
+transport and schedules tool execution on Blender's main thread.
 
 The data flow is:
 ```
-MCP Client  ⇐ MCP/stdio ⇒  blender-mcp  ⇐ TCP socket ⇒  Blender Add-on
+MCP Client  ⇐ Streamable HTTP ⇒  Blender Add-on HTTP MCP Server
 ```
 
 
@@ -28,9 +26,9 @@ MCP Client  ⇐ MCP/stdio ⇒  blender-mcp  ⇐ TCP socket ⇒  Blender Add-on
 
 Located in ``addon/blender_mcp_addon/``.
 
-A Blender extension that allows the MCP server to communicate with a
-running Blender instance. It must be installed and enabled for any of
-the MCP tools to work.
+A Blender extension that exposes `blmcp` over Streamable HTTP and executes
+shared tool-code in a running Blender instance. It must be installed and
+enabled for the MCP tools to work.
 
 The add-on provides a preferences panel for configuring the host, port,
 and an optional auto-start setting.
@@ -50,14 +48,11 @@ Connectivity
 
 
 
-## MCP Server
+## Shared MCP Package
 
-Located in ``mcp/blmcp/``, installed as a Python package with the
-entry point ``blender-mcp``.
-
-An MCP client launches this process and communicates with it over
-stdio. The server connects to the add-on's TCP socket to relay
-requests to Blender.
+Located in ``mcp/blmcp/``. This package is the source of tool definitions,
+tool-code, prompts, API documentation, and manual search. It provides both
+the standalone MCP entry point and the add-on HTTP transport wrapper.
 
 ``mcp/blmcp/data/``
    Data files bundled with the package.

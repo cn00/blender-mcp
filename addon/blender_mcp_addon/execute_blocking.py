@@ -5,8 +5,8 @@
 """
 Blocking execution loop for the MCP server.
 
-Uses ``select`` to wait for socket activity, intended for use in
-``blender --background`` mode where ``bpy.app.timers`` do not fire.
+Polls the shared HTTP MCP queue in ``blender --background`` mode where
+``bpy.app.timers`` do not fire.
 
 Background mode does not support deferred responses; requests must complete
 before returning.
@@ -16,7 +16,9 @@ __all__ = (
     "run",
 )
 
-from . import mcp_to_blender_server
+import time
+
+from . import mcp_http_server
 
 
 def run() -> None:
@@ -26,7 +28,8 @@ def run() -> None:
     Catches ``KeyboardInterrupt`` so that Ctrl+C exits cleanly.
     """
     try:
-        while mcp_to_blender_server.is_running():
-            mcp_to_blender_server.poll_blocking()
+        while mcp_http_server.is_running():
+            mcp_http_server.poll()
+            time.sleep(mcp_http_server.TIMER_INTERVAL_ACTIVE)
     except KeyboardInterrupt:
         pass

@@ -16,4 +16,4 @@ license = [
 tags = ["Development"]
 
 [permissions]
-network = "Runs a local TCP socket server for MCP client communication"
+network = "Runs a local HTTP MCP server for direct MCP client communication"

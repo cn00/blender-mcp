@@ -15,7 +15,7 @@ __all__ = (
 import argparse
 
 from . import execute_blocking
-from . import mcp_to_blender_server
+from . import mcp_http_server
 
 
 def cli_execute(argv: list[str]) -> int:
@@ -32,19 +32,19 @@ def cli_execute(argv: list[str]) -> int:
     )
     parser.add_argument(
         "--host",
-        default=mcp_to_blender_server.DEFAULT_HOST,
+        default=mcp_http_server.DEFAULT_HOST,
         help="Host to bind to.",
     )
     parser.add_argument(
         "--port",
         type=int,
-        default=mcp_to_blender_server.DEFAULT_PORT,
+        default=mcp_http_server.DEFAULT_PORT,
         help="Port to listen on.",
     )
     args = parser.parse_args(argv)
 
     try:
-        mcp_to_blender_server.start(args.host, args.port)
+        mcp_http_server.start(args.host, args.port)
     except Exception as ex:  # pylint: disable=broad-exception-caught
         print("Error: {:s}".format(str(ex)))
         return 1
@@ -54,5 +54,5 @@ def cli_execute(argv: list[str]) -> int:
     try:
         execute_blocking.run()
     finally:
-        mcp_to_blender_server.stop()
+        mcp_http_server.stop()
     return 0
