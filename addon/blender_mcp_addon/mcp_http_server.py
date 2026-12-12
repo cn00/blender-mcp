@@ -34,6 +34,11 @@ _server = None
 
 def _ensure_blmcp_on_path() -> None:
     addon_dir = os.path.dirname(os.path.abspath(__file__))
+    vendor_dir = os.path.join(addon_dir, "_vendor")
+    if os.path.isdir(vendor_dir) and vendor_dir not in sys.path:
+        sys.path.insert(0, vendor_dir)
+        return
+
     addon_root = os.path.dirname(addon_dir)
     repo_root = os.path.dirname(addon_root)
     mcp_dir = os.path.join(repo_root, "mcp")

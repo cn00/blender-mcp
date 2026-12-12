@@ -3,12 +3,17 @@
 -include .env
 export
 
-PYTHON ?= python
+PYTHON ?= python3
+BLENDER_BIN ?= blender
 PYTHON_SOURCE_DIRS_TO_CHECK = mcp/blmcp/ addon/blender_mcp_addon/ chat_client/ _misc/
+ADDON_SOURCE_DIR = addon/blender_mcp_addon
+ADDON_STAGE_DIR = dist/.addon-stage/blender_mcp_addon
+ADDON_DIST_DIR = dist
 
 define HELP_TEXT
 
 Targets
+   * package-addon:     Build the Blender add-on extension package into dist/.
    * test:              Run unit tests.
    * test_rst_parse:    Run unit tests for RST manual/API doc parsing.
    * test_rst_search:   Run unit tests for the RST text-search layer.
@@ -83,6 +88,13 @@ export HELP_TEXT
 
 help:
 	@echo "$$HELP_TEXT"
+
+.PHONY: package-addon
+package-addon:
+	mkdir -p "$(ADDON_DIST_DIR)"
+	$(PYTHON) -c "import pathlib, shutil; stage=pathlib.Path('$(ADDON_STAGE_DIR)'); shutil.rmtree(stage.parent, ignore_errors=True); shutil.copytree(pathlib.Path('$(ADDON_SOURCE_DIR)'), stage, ignore=shutil.ignore_patterns('__pycache__', '*.pyc')); vendor=stage/'_vendor'; vendor.mkdir(); shutil.copytree(pathlib.Path('mcp/blmcp'), vendor/'blmcp', ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))"
+	$(BLENDER_BIN) --command extension build --source-dir "$(ADDON_STAGE_DIR)" --output-dir "$(ADDON_DIST_DIR)"
+	$(PYTHON) -c "import pathlib, shutil; shutil.rmtree(pathlib.Path('dist/.addon-stage'), ignore_errors=True)"
 
 test:
 	$(PYTHON) tests/test_addon_http_mcp.py
