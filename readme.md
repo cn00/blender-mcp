@@ -33,6 +33,35 @@ enabled for the MCP tools to work.
 The add-on provides a preferences panel for configuring the host, port,
 and an optional auto-start setting.
 
+### MCP Client Configuration
+
+Start Blender, enable the add-on, and start its HTTP MCP server from the
+Preferences panel or with the Blender CLI command. The default endpoint is:
+
+```
+http://127.0.0.1:9876
+```
+
+Configure an MCP client that supports Streamable HTTP with the following
+entry:
+
+```json
+{
+  "mcpServers": {
+    "blander-mcp-http": {
+      "tools": ["*"],
+      "type": "http",
+      "url": "http://127.0.0.1:9876"
+    }
+  }
+}
+```
+
+This configuration exposes every tool from the Blender add-on to the client.
+The host and port must match the values configured in Blender preferences.
+Only use a non-loopback host when the endpoint is intentionally reachable
+from another machine.
+
 ### Functionality Overview
 
 Note that this is intended to be a fairly minimal add-on.
